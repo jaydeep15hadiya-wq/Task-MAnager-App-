@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "zelPRDdiWj8=",
+  "success": true,
+  "projectFilePath": "F:\\Project\\Task Manager\\VertixApp\\VertixDashboard.csproj",
+  "expectedPackageFiles": [
+    "F:\\Project\\Task Manager\\VertixApp\\.nuget\\microsoft.web.webview2\\1.0.2792.45\\microsoft.web.webview2.1.0.2792.45.nupkg.sha512"
+  ],
+  "logs": []
+}

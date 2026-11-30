@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-glass="tinted">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Vertix - Dashboard</title>
+<link rel="stylesheet" href="styles.css" />
+<style>
+  @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+  @keyframes growX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .draw-line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s .1s forwards cubic-bezier(.4,0,.2,1)}
+  @keyframes draw{to{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="vendor/react.development.js" crossorigin="anonymous"></script>
+<script src="vendor/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="vendor/babel.min.js" crossorigin="anonymous"></script>
+<script type="text/babel" src="icons.jsx"></script>
+<script type="text/babel" src="data.jsx"></script>
+<script type="text/babel" src="components.jsx"></script>
+<script type="text/babel" src="page-overview.jsx"></script>
+<script type="text/babel" src="page-tasks.jsx"></script>
+<script type="text/babel" src="page-calendar.jsx"></script>
+<script type="text/babel" src="page-manage.jsx"></script>
+<script type="text/babel" src="page-insights.jsx"></script>
+<script type="text/babel">
+// Rearranged: Reports first, Setting at the very end
+const NAV = [
+  ['overview', 'Overview'],
+  ['tasks', 'Activity'],
+  ['calendar', 'Calendar'],
+  ['manage', 'Manage'],
+  ['program', 'Spend'],
+  ['insights', 'Reports'],
+  ['settings', 'Setting'],
+];
+const RAIL = [
+  ['overview', 'grid'],
+  ['tasks', 'checkSq'],
+  ['calendar', 'calendar'],
+  ['manage', 'wallet'],
+  ['program', 'star'],
+  ['insights', 'chart'],
+  ['settings', 'settings'],
+];
+
+const LS = k => { try { return JSON.parse(localStorage.getItem('vertix:' + k)); } catch { return null; } };
+const SS = (k, v) => localStorage.setItem('vertix:' + k, JSON.stringify(v));
+
+function resolveTheme(t) { return t === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; }
+
+function Island({ focus, setFocus, toast, onUndo }) {
+  const mm = String(Math.floor(focus.left / 60)).padStart(2, '0');
+  const ss = String(focus.left % 60).padStart(2, '0');
+  if (toast) {
+    const Ico = toast.kind === 'video' ? I.video : I.check;
+    return (
+      <div className="island island-in" key={toast.id}>
+        <span className="ok" style={toast.kind === 'video' ? { background: 'var(--accent)' } : {}}><Ico size={13} sw={2.6} /></span>
+        <span style={{ paddingRight: toast.undo ? 4 : 10 }}>{toast.msg}</span>
+        {toast.undo && <button className="undo" onClick={onUndo}>Undo</button>}
+      </div>
+    );
+  }
+  if (!focus.active) return null;
+  return (
+    <div className="island island-in" style={{ paddingRight: 10, gap: 10 }}>
+      <svg width="16" height="16" viewBox="0 0 16 16">
+        <circle cx="8" cy="8" r="6" fill="none" stroke="rgba(255,255,255,.2)" strokeWidth="2" />
+        <circle cx="8" cy="8" r="6" fill="none" stroke="var(--accent-2)" strokeWidth="2" strokeLinecap="round" strokeDasharray={`${37.7 * (focus.left / Math.max(1, focus.total))} 40`} transform="rotate(-90 8 8)" />
+      </svg>
+      <span style={{ minWidth: 55 }}>{focus.running ? 'Timer' : 'Paused'}</span>
+      <span className="t">{mm}:{ss}</span>
+      <button className="undo" onClick={() => setFocus(f => ({ ...f, running: !f.running }))}>{focus.running ? 'Pause' : 'Resume'}</button>
+    </div>
+  );
+}
+
+function NewTaskModal({ onClose, onCreate }) {
+  const [title, setTitle] = useState('');
+  const [project, setProject] = useState('General');
+  const [pri, setPri] = useState('');
+  const [due, setDue] = useState(new Date().toISOString().split('T')[0]);
+
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <form className="modal" onClick={e => e.stopPropagation()}
+        onSubmit={e => {
+          e.preventDefault();
+          if (title.trim()) {
+            const cleanCat = project.trim() || 'General';
+            onCreate({ title: title.trim(), project: cleanCat.toLowerCase().replace(/\s+/g, '-'), projectName: cleanCat, pri, due });
+          }
+        }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+          <h3 style={{ margin: 0, fontSize: 17 }}>Create New Task</h3>
+          <button type="button" className="ibtn" onClick={onClose}><I.x size={15} /></button>
+        </div>
+        <div style={{ marginBottom: 12 }}>
+          <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)', display: 'block', marginBottom: 5 }}>Task Title</label>
+          <input autoFocus className="field" placeholder="What needs doing?" value={title} onChange={e => setTitle(e.target.value)} required />
+        </div>
+        <div style={{ marginBottom: 12 }}>
+          <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)', display: 'block', marginBottom: 5 }}>Project Categorization (Type Your Own Category)</label>
+          <input className="field" placeholder="e.g. Work, Personal, College, Webvora..." value={project} onChange={e => setProject(e.target.value)} required />
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 18 }}>
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)', display: 'block', marginBottom: 5 }}>Priority Level</label>
+            <select value={pri} onChange={e => setPri(e.target.value)} style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid var(--line)', background: 'var(--card-2)', padding: '0 8px', color: 'var(--text)', fontSize: 12 }}>
+              <option value="">Normal</option>
+              <option value="High">High</option>
+              <option value="Urgent">Urgent</option>
+            </select>
+          </div>
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)', display: 'block', marginBottom: 5 }}>Due Date (Calendar)</label>
+            <input type="date" value={due} onChange={e => setDue(e.target.value)} style={{ width: '100%', height: 38, borderRadius: 8, border: '1px solid var(--line)', background: 'var(--card-2)', padding: '0 8px', color: 'var(--text)', fontSize: 12 }} />
+          </div>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 18 }}>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+          <button type="submit" className="btn btn-accent"><I.plus size={14} />Create Task</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+const DEFAULT_USERS = [
+  { id: 'lin', name: 'Lin Zhao', role: 'Product designer', email: 'lin@pane.app', color: '#c084fc' }
+];
+
+function loadUserData(uid, key, fallback) {
+  const userVal = LS(`u:${uid}:${key}`);
+  if (userVal !== null) return userVal;
+  // Preserve existing workspace data for the default user 'lin'
+  if (uid === 'lin') {
+    const legacy = LS(`${key}_clean`) ?? LS(key);
+    if (legacy !== null) return legacy;
+  }
+  return fallback;
+}
+
+function App() {
+  const [allUsers, setAllUsers] = useState(() => LS('users_list') || DEFAULT_USERS);
+  const [activeUserId, setActiveUserId] = useState(() => LS('active_user_id') || 'lin');
+  const currentUser = useMemo(() => allUsers.find(u => u.id === activeUserId) || allUsers[0] || DEFAULT_USERS[0], [allUsers, activeUserId]);
+
+  const [page, setPage] = useState(LS('page') || 'overview');
+  const [prefs, setPrefs] = useState(() => loadUserData(activeUserId, 'prefs', { theme: 'light', wallpaper: 'ash', accent: '#f0561d', glass: 'tinted', reduce: false }));
+  const [tasks, setTasks] = useState(() => loadUserData(activeUserId, 'tasks', []));
+  const [cards, setCards] = useState(() => loadUserData(activeUserId, 'cards', []));
+  const [expenses, setExpenses] = useState(() => loadUserData(activeUserId, 'expenses', activeUserId === 'lin' ? SYNCSPEND_EXPENSES : []));
+  const [focus, setFocus] = useState({ active: false, running: false, total: 25 * 60, left: 25 * 60, session: 25, brk: 5 });
+  const [showTimerPop, setShowTimerPop] = useState(false);
+  const [toast, setToastS] = useState(null);
+  const [modal, setModal] = useState(false);
+  const tRef = useRef();
+
+  // Keep global PEOPLE map updated with current user's name and avatar color
+  useEffect(() => {
+    if (window.PEOPLE && currentUser) {
+      window.PEOPLE[currentUser.id] = { name: currentUser.name, c: currentUser.color || '#c084fc' };
+      window.PEOPLE.lin = { name: currentUser.name, c: currentUser.color || '#c084fc' };
+    }
+  }, [currentUser]);
+
+  useEffect(() => SS('users_list', allUsers), [allUsers]);
+  useEffect(() => SS('active_user_id', activeUserId), [activeUserId]);
+  useEffect(() => SS('page', page), [page]);
+
+  // Save data isolated per User ID
+  useEffect(() => SS(`u:${activeUserId}:prefs`, prefs), [prefs, activeUserId]);
+  useEffect(() => SS(`u:${activeUserId}:tasks`, tasks), [tasks, activeUserId]);
+  useEffect(() => SS(`u:${activeUserId}:cards`, cards), [cards, activeUserId]);
+  useEffect(() => SS(`u:${activeUserId}:expenses`, expenses), [expenses, activeUserId]);
+
+  useEffect(() => {
+    const h = document.documentElement;
+    h.dataset.theme = resolveTheme(prefs.theme);
+    h.dataset.glass = prefs.glass;
+    h.dataset.reduce = prefs.reduce ? '1' : '0';
+    const a = ACCENTS.find(x => x.c === prefs.accent) || ACCENTS[0];
+    h.style.setProperty('--accent', a.c); h.style.setProperty('--accent-2', a.c2);
+  }, [prefs]);
+
+  // Live 1-second countdown tick for the Setting / Taskbar Timer
+  useEffect(() => {
+    if (!focus.running) return;
+    const t = setInterval(() => setFocus(f => {
+      if (f.left <= 1) {
+        toastFn('Timer session finished! Take a break.', 'done');
+        return { ...f, running: false, active: false, left: f.total };
+      }
+      return { ...f, left: f.left - 1 };
+    }), 1000);
+    return () => clearInterval(t);
+  }, [focus.running]);
+
+  const toastFn = (msg, kind = 'done', undo) => {
+    clearTimeout(tRef.current);
+    setToastS({ msg, kind, undo, id: Date.now() });
+    tRef.current = setTimeout(() => setToastS(null), 3600);
+  };
+  const onUndo = () => { toast?.undo?.(); clearTimeout(tRef.current); setToastS(null); };
+  const setPref = (k, v) => setPrefs(p => ({ ...p, [k]: v }));
+
+  const themeSwitch = (to, e) => {
+    const next = to || (resolveTheme(prefs.theme) === 'dark' ? 'light' : 'dark');
+    setPref('theme', next);
+  };
+
+  const handleUpdateProfile = updatedFields => {
+    setAllUsers(prev => prev.map(u => u.id === activeUserId ? { ...u, ...updatedFields } : u));
+  };
+
+  const handleLoginUser = (uid, displayName) => {
+    const cleanId = String(uid || '').trim().toLowerCase();
+    if (!cleanId) return;
+    let existing = allUsers.find(u => u.id === cleanId);
+    if (!existing) {
+      const palette = ['#3b82f6', '#f0561d', '#22c55e', '#ec4899', '#8b5cf6', '#f59e0b'];
+      existing = {
+        id: cleanId,
+        name: displayName || cleanId.charAt(0).toUpperCase() + cleanId.slice(1),
+        role: 'Workspace Member',
+        email: `${cleanId}@vertix.app`,
+        color: palette[allUsers.length % palette.length],
+      };
+      setAllUsers(prev => [...prev, existing]);
+    }
+    setActiveUserId(cleanId);
+    setPrefs(loadUserData(cleanId, 'prefs', { theme: 'light', wallpaper: 'ash', accent: '#f0561d', glass: 'tinted', reduce: false }));
+    setTasks(loadUserData(cleanId, 'tasks', []));
+    setCards(loadUserData(cleanId, 'cards', []));
+    setExpenses(loadUserData(cleanId, 'expenses', cleanId === 'lin' ? SYNCSPEND_EXPENSES : []));
+    toastFn(`Logged in as ${existing.name} (ID: ${cleanId})`, 'done');
+  };
+
+  const go = p => { setPage(p); window.scrollTo({ top: 0 }); };
+  const createTask = ({ title, project, projectName, pri, due }) => {
+    setTasks(ts => [{ id: Date.now(), status: 'todo', project, projectName, title, due: due || 'Today', today: true, pri: pri || undefined, who: activeUserId }, ...ts]);
+    setModal(false); toastFn(`Created: ${title}`, 'done');
+  };
+  const resetDemo = () => {
+    setTasks([]);
+    setCards([]);
+    setExpenses(activeUserId === 'lin' ? SYNCSPEND_EXPENSES : []);
+    toastFn(`Reset data for ${currentUser.name}`, 'done');
+  };
+
+  const dark = resolveTheme(prefs.theme) === 'dark';
+  const P = { overview: OverviewPage, tasks: TasksPage, calendar: CalendarPage, manage: ManagePage, program: ProgramPage, insights: InsightsPage, settings: SettingsPage }[page] || OverviewPage;
+
+  const mm = String(Math.floor(focus.left / 60)).padStart(2, '0');
+  const ss = String(focus.left % 60).padStart(2, '0');
+
+  return (
+    <>
+      <div className="wallpaper" style={{ background: WALLPAPERS[prefs.wallpaper].css }} />
+      <Island focus={focus} setFocus={setFocus} toast={toast} onUndo={onUndo} />
+      <div className="app" data-screen-label={page}>
+        <header className="header">
+          <div className="pill logo"><span className="logo-mark">V</span>Vertix</div>
+          <nav className="pill nav">
+            {NAV.map(([k, l]) => <button key={k} className={page === k ? 'on' : ''} onClick={() => go(k)}>{l}</button>)}
+          </nav>
+          <div className="hright">
+            <div className="pill iconbar">
+              <button className="ibtn" title="Search"><I.search size={16} /></button>
+              <button className="ibtn" title="New task" onClick={() => setModal(true)}><I.plus size={16} /></button>
+            </div>
+            <button className="pill profile" onClick={() => go('settings')}>
+              <Avatar who={currentUser.id} label={currentUser.name} size={32} />
+              <span style={{ textAlign: 'left' }}><b>{currentUser.name}</b><small>{currentUser.email}</small></span>
+              <I.chevDown size={14} style={{ color: 'var(--muted)' }} />
+            </button>
+          </div>
+        </header>
+        <div className="body">
+          <aside className="rail" style={{ position: 'relative' }}>
+            <div className="pill">
+              <button className={'ibtn' + (!dark ? ' theme-on' : '')} title="Light" onClick={e => themeSwitch('light', e)}><I.sun size={16} /></button>
+              <button className={'ibtn' + (dark ? ' theme-on' : '')} title="Dark" onClick={e => themeSwitch('dark', e)}><I.moon size={16} /></button>
+            </div>
+            <div className="pill">
+              {RAIL.map(([k, ic]) => { const Ico = I[ic]; return <button key={k} className={'ibtn' + (page === k ? ' on' : '')} title={k} onClick={() => go(k)}><Ico size={16} /></button>; })}
+            </div>
+            <div className="pill">
+              {/* Clock Option on Taskbar connected to Timer in Setting */}
+              <button
+                className={'ibtn' + (focus.active ? ' theme-on' : '')}
+                title={`Focus Timer (${mm}:${ss})`}
+                onClick={() => setShowTimerPop(v => !v)}
+              >
+                <I.help size={16} />
+              </button>
+              <button className="ibtn" title="Switch User / Log In" onClick={() => go('settings')}><I.logout size={16} /></button>
+            </div>
+
+            {/* Quick Timer Popover anchored to the Taskbar Clock button */}
+            {showTimerPop && (
+              <div className="card" style={{ position: 'fixed', left: 76, bottom: 28, width: 235, padding: 14, zIndex: 99, boxShadow: '0 18px 40px rgba(0,0,0,.32)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <span style={{ fontSize: 12.5, fontWeight: 600 }}>Taskbar Timer</span>
+                  <button className="ibtn" style={{ width: 22, height: 22 }} onClick={() => setShowTimerPop(false)}><I.x size={12} /></button>
+                </div>
+                <div className="num" style={{ fontSize: 28, fontWeight: 700, textAlign: 'center', color: 'var(--accent)', fontFamily: 'var(--mono)', margin: '6px 0' }}>
+                  {mm}:{ss}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 10 }}>
+                  <button className="btn btn-sm btn-ghost" onClick={() => setFocus(f => { const s = Math.max(5, f.session - 5); return { ...f, session: s, total: s * 60, left: s * 60 }; })}>-5m</button>
+                  <span className="muted" style={{ fontSize: 11.5, alignSelf: 'center' }}>{focus.session}m block</span>
+                  <button className="btn btn-sm btn-ghost" onClick={() => setFocus(f => { const s = Math.min(90, f.session + 5); return { ...f, session: s, total: s * 60, left: s * 60 }; })}>+5m</button>
+                </div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {focus.active ? (
+                    <>
+                      <button className="btn btn-sm btn-accent" style={{ flex: 1, justifyContent: 'center' }} onClick={() => setFocus(f => ({ ...f, running: !f.running }))}>
+                        {focus.running ? 'Pause' : 'Resume'}
+                      </button>
+                      <button className="btn btn-sm btn-ghost" onClick={() => setFocus(f => ({ ...f, active: false, running: false, left: f.total }))}>Reset</button>
+                    </>
+                  ) : (
+                    <button className="btn btn-sm btn-accent" style={{ width: '100%', justifyContent: 'center' }} onClick={() => setFocus(f => ({ ...f, active: true, running: true, left: f.total }))}>
+                      <I.play size={10} />Start Timer
+                    </button>
+                  )}
+                </div>
+                <button className="link" style={{ width: '100%', textAlign: 'center', marginTop: 8, fontSize: 11 }} onClick={() => { setShowTimerPop(false); go('settings'); }}>
+                  Open Timer in Setting &rarr;
+                </button>
+              </div>
+            )}
+          </aside>
+          <main className="main" key={page + ':' + activeUserId}>
+            <P go={go} focus={focus} setFocus={setFocus} toast={toastFn} openNew={() => setModal(true)}
+              tasks={tasks} setTasks={setTasks} cards={cards} setCards={setCards} expenses={expenses} setExpenses={setExpenses}
+              prefs={prefs} setPref={setPref} themeSwitch={themeSwitch} resetDemo={resetDemo}
+              currentUser={currentUser} allUsers={allUsers} onUpdateProfile={handleUpdateProfile} onLoginUser={handleLoginUser} />
+          </main>
+        </div>
+      </div>
+      {modal && <NewTaskModal onClose={() => setModal(false)} onCreate={createTask} />}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
