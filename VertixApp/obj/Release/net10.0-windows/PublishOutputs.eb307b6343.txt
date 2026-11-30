@@ -1,0 +1,28 @@
+F:\Project\Task Manager\VertixApp\ReleaseApp\VertixDesktop.exe
+F:\Project\Task Manager\VertixApp\ReleaseApp\www\components.jsx
+F:\Project\Task Manager\VertixApp\ReleaseApp\www\data.jsx
+F:\Project\Task Manager\VertixApp\ReleaseApp\www\icons.jsx
+F:\Project\Task Manager\VertixApp\ReleaseApp\www\page-calendar.jsx
+F:\Project\Task Manager\VertixApp\ReleaseApp\www\page-insights.jsx
+F:\Project\Task Manager\VertixApp\ReleaseApp\www\page-manage.jsx
+F:\Project\Task Manager\VertixApp\ReleaseApp\www\page-overview.jsx
+F:\Project\Task Manager\VertixApp\ReleaseApp\www\page-tasks.jsx
+F:\Project\Task Manager\VertixApp\ReleaseApp\www\styles.css
+F:\Project\Task Manager\VertixApp\ReleaseApp\www\vendor\babel.min.js
+F:\Project\Task Manager\VertixApp\ReleaseApp\www\vendor\react-dom.development.js
+F:\Project\Task Manager\VertixApp\ReleaseApp\www\vendor\react.development.js
+F:\Project\Task Manager\VertixApp\ReleaseApp\www\Vertix Dashboard.html
+F:\Project\Task Manager\VertixApp\ReleaseApp\www\Vertix Dashboard.html.srcmap.json
+F:\Project\Task Manager\VertixApp\ReleaseApp\runtimes\win-x86\native\WebView2Loader.dll
+F:\Project\Task Manager\VertixApp\ReleaseApp\runtimes\win-x64\native\WebView2Loader.dll
+F:\Project\Task Manager\VertixApp\ReleaseApp\runtimes\win-arm64\native\WebView2Loader.dll
+F:\Project\Task Manager\VertixApp\ReleaseApp\VertixDesktop.dll
+F:\Project\Task Manager\VertixApp\ReleaseApp\VertixDesktop.deps.json
+F:\Project\Task Manager\VertixApp\ReleaseApp\VertixDesktop.runtimeconfig.json
+F:\Project\Task Manager\VertixApp\ReleaseApp\VertixDesktop.pdb
+F:\Project\Task Manager\VertixApp\ReleaseApp\Microsoft.Web.WebView2.Core.dll
+F:\Project\Task Manager\VertixApp\ReleaseApp\Microsoft.Web.WebView2.WinForms.dll
+F:\Project\Task Manager\VertixApp\ReleaseApp\Microsoft.Web.WebView2.Wpf.dll
+F:\Project\Task Manager\VertixApp\ReleaseApp\Microsoft.Web.WebView2.Core.xml
+F:\Project\Task Manager\VertixApp\ReleaseApp\Microsoft.Web.WebView2.Wpf.xml
+F:\Project\Task Manager\VertixApp\ReleaseApp\Microsoft.Web.WebView2.WinForms.xml
